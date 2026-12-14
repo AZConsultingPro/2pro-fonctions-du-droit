@@ -115,18 +115,45 @@ function showQuiz(i,step=false){
 }
 const tracks=[['XnAK78RyKpc',18,'Hymne de la Ligue des champions'],['r2Q_5s_i7Y8',0,'Queen • We Are the Champions']]
 const localAudio=[null,null]
+function playerFor(i,alternate=false){
+ const [id,start,title]=tracks[i],f=document.createElement('iframe')
+ f.title=title;f.allow='autoplay *; encrypted-media *; picture-in-picture *; fullscreen *';f.referrerPolicy='strict-origin-when-cross-origin'
+ if(i===0||alternate){
+   f.src='https://www.youtube.com/embed/'+id+'?start='+start+'&autoplay=1&playsinline=1&rel=0'
+   return f
+ }
+ f.className='songBackup';f.title='Queen • Lecteur audio Spotify'
+ f.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms')
+ f.srcdoc=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><style>body{margin:0}iframe{display:block;border:0;width:100%;height:152px}</style></head>
+ <body><div id="audio"></div><script>
+ const h=document.getElementById('audio'),id='1lCRw5FEZ1gPDNPzy1K4zW'
+ let fallback=false,active=false
+ function plain(){
+  if(active||fallback)return
+  fallback=true
+  const p=document.createElement('iframe');p.src='https://open.spotify.com/embed/track/'+id;p.title='We Are the Champions';p.allow='autoplay *; encrypted-media *'
+  document.body.replaceChildren(p)
+ }
+ const timer=setTimeout(plain,8000)
+ window.onSpotifyIframeApiReady=api=>{
+  if(fallback)return
+  try{api.createController(h,{uri:'spotify:track:'+id,width:'100%',height:152},controller=>{
+   controller.addListener('ready',()=>{if(fallback)return;active=true;clearTimeout(timer);controller.play()})
+   controller.addListener('playback_started',()=>{active=true;clearTimeout(timer)})
+  })}catch{plain()}
+ }
+ <\/script><script async src="https://open.spotify.com/embed/iframe-api/v1" onerror="plain()"><\/script></body></html>`
+ return f
+}
 function alternativePlayer(){
  let dock=$('musicDock')
  if(dock.dataset.track!=='1')return
  let f=dock.querySelector('iframe')
  if(!f)return
- f.remove()
- let backup=document.createElement('iframe')
- backup.className='songBackup';backup.referrerPolicy='strict-origin-when-cross-origin'
- backup.allow='autoplay; encrypted-media; fullscreen';backup.title='Queen • Lecteur audio Spotify'
- backup.src='https://open.spotify.com/embed/track/1lCRw5FEZ1gPDNPzy1K4zW'
- dock.querySelector('h3').after(backup)
- $('switchStream').outerHTML='<small class="fallbackNote">Lance le titre dans Spotify. Selon le compte, un extrait peut être proposé.</small>'
+ let isSpotify=f.classList.contains('songBackup')
+ f.replaceWith(playerFor(1,isSpotify))
+ $('switchStream').textContent=isSpotify?'Revenir à Spotify':'Autre lecteur audio'
+ $('streamHint').textContent=isSpotify?'Si nécessaire, lance le titre dans le lecteur YouTube.':'Si nécessaire, appuie sur ▶. Spotify peut limiter la lecture à un extrait.'
 }
 function chooseTrack(input,i){
  let file=input.files[0];if(!file)return
@@ -134,9 +161,9 @@ function chooseTrack(input,i){
  localAudio[i]={url:URL.createObjectURL(file),name:file.name}
  game()
 }
-function soundSetup(){return '<details class="settings"><summary>Musique du championnat</summary><p>L’hymne démarre à 0:18 au lancement. Au podium, la version audio de Queen prend le relais. Si la lecture automatique est bloquée, appuie sur ▶ dans le lecteur.</p><p>Pour jouer hors connexion ou sans lecteur vidéo, choisis tes fichiers audio pour cette session. Ils restent sur cet appareil.</p>'+tracks.map(([id,start,name],i)=>'<div class="row">'+
+function soundSetup(){return '<details class="settings"><summary>Musique du championnat</summary><p>L’hymne démarre à 0:18 au lancement. Au podium, la version audio de Queen prend le relais. Spotify peut proposer un extrait. Si la lecture automatique est bloquée, appuie sur ▶ dans le lecteur.</p><p>Pour jouer hors connexion ou sans lecteur vidéo, choisis tes fichiers audio pour cette session. Ils restent sur cet appareil.</p>'+tracks.map(([id,start,name],i)=>'<div class="row">'+
  '<label class="btn">'+esc(name)+'<input type="file" class="hidden" accept="audio/*" onchange="chooseTrack(this,'+i+')"></label>'+
- (localAudio[i]?'<small>'+esc(localAudio[i].name)+'</small>'+B('Réinitialiser','URL.revokeObjectURL(localAudio['+i+'].url);localAudio['+i+']=null;game()','ghost'):'<small>YouTube</small>')+'</div>').join('')+'</details>'}
+ (localAudio[i]?'<small>'+esc(localAudio[i].name)+'</small>'+B('Réinitialiser','URL.revokeObjectURL(localAudio['+i+'].url);localAudio['+i+']=null;game()','ghost'):(i?'<small>Spotify ou YouTube</small>':'<small>YouTube</small>'))+'</div>').join('')+'</details>'}
 function clearMusic(){
  const dock=$('musicDock');dock.querySelector('audio')?.pause();dock.replaceChildren();dock.hidden=true;delete dock.dataset.track;document.body.classList.remove('listening')
 }
@@ -153,8 +180,8 @@ function soundtrack(){
    let a=document.createElement('audio');a.controls=true;a.autoplay=true;a.src=localAudio[i].url+'#t='+start
    a.onerror=()=>notify('Fichier illisible. Choisis un autre enregistrement dans les réglages du jeu.');dock.append(a)
  }else if(location.protocol!=='file:'){
-   let f=document.createElement('iframe');f.title=title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin'
-   f.src='https://www.youtube.com/embed/'+id+'?start='+start+'&autoplay=1&playsinline=1&rel=0';dock.append(f)
+   dock.append(playerFor(i))
+   if(i)dock.insertAdjacentHTML('beforeend','<small class="fallbackNote" id="streamHint">Si nécessaire, appuie sur ▶. Spotify peut limiter la lecture à un extrait.</small>')
  }else dock.insertAdjacentHTML('beforeend','<p>Fichier hors ligne. Utilise le lien ci-dessous ou choisis tes fichiers audio avant le championnat.</p>')
  if(!localAudio[i])dock.insertAdjacentHTML('beforeend','<a class="btn" target="_blank" rel="noopener noreferrer" href="'+url+'">Écouter sur YouTube ↗</a>')
  if(i&&!localAudio[i]&&location.protocol!=='file:')dock.insertAdjacentHTML('beforeend',B('Autre lecteur audio','alternativePlayer()','on','id="switchStream"'))
