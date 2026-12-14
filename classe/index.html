@@ -7,7 +7,7 @@
 .reader{overflow-x:hidden}.reading .seg{padding-block:.16em}.term{position:relative;z-index:1}.reader p{overflow-wrap:anywhere}.reader h3{font-size:var(--fs)}.scan{width:100%;height:auto}.abcLine{margin:8px 0 0;display:block}.ask h2{position:sticky;top:0;background:white;z-index:2;box-shadow:0 -32px 0 0 white,0 8px 0 white}.focus .ask h2{font-size:var(--fs)}.actions .main{min-width:105px}header .logo{white-space:nowrap}button,.btn{-webkit-tap-highlight-color:transparent}.sec .num{flex-shrink:0}@media(max-width:740px){.reader{max-height:50dvh}.ask h2{position:static}.tools .tiny{font-size:12px}.tools{flex-wrap:wrap}.tools .grow{display:none}.scene{height:auto;max-height:110px}.tools{justify-content:space-between}.dots{gap:2px}.ask .guide{font-size:14px}.actions{position:relative}.reader h1{font-size:1.28em}.logo small{letter-spacing:.7px}.navline{display:none}}@media(max-width:380px){.logo{font-size:14px}.logo .badge{display:none}header .ic{width:16px}.actions button{font-size:12px;padding:8px}}
 .quizDetails{display:grid;grid-template-columns:1fr minmax(270px,42%);gap:22px;align-items:center;margin-bottom:16px;font-size:1.08rem}.quizDetails img{width:100%;height:auto;image-rendering:pixelated}.settings{margin-top:22px;padding:12px 18px;background:#eff5fc;border-radius:12px}.settings .row{padding-block:5px}
 #musicDock{margin:22px auto 60px;padding:18px;background:white;border-radius:18px;border:1px solid var(--line);align-self:start;max-width:100%;overflow-wrap:anywhere}
-#musicDock iframe{width:100%;min-height:200px;aspect-ratio:16/9;border:0;display:block;margin:10px 0 16px}
+#musicDock iframe{width:100%;height:auto;min-height:200px;aspect-ratio:16/9;border:0;display:block;margin:10px 0 16px}
 #musicDock audio{width:100%}#musicDock .btn{color:#2445b9}#musicDock .ghost{margin-top:6px}
 .listening .gameLayout{width:95%;max-width:1580px;margin:auto;display:grid;gap:18px;grid-template-columns:minmax(0,1fr) 398px;align-items:start}
 .listening #root{width:100%;margin:0}.listening #musicDock{width:100%;position:sticky;top:14px}
@@ -20,6 +20,10 @@
 @media(max-width:940px){.listening .gameLayout{display:flex;flex-direction:column;gap:0}.listening #musicDock{margin:0 auto 30px;max-width:480px;position:static}.listening .page{margin-bottom:14px}}
 @media(max-width:690px){.quizDetails{display:block;font-size:16px}.quizDetails img{display:block;width:min(240px,95%);margin:10px auto}nav button{padding-inline:9px}.place{font-size:.92em}}
 @media print{#musicDock,.flourish{display:none}}
+
+#musicDock iframe.songBackup{height:156px;min-height:152px;aspect-ratio:auto}
+#musicDock button,#musicDock a{margin:4px 2px}
+.fallbackNote{display:block;color:#385073;padding:8px 0}
 </style></head><body><header><div class="wrap"><div class="logo"><span class="badge" id="brand"></span><div><small>2ᵈᵉ pro · Version classe</small>Les fonctions du droit</div></div><nav id="nav"></nav><div class="row" id="user"></div></div></header><div class="gameLayout"><main id="root" class="wrap"></main><aside id="musicDock" hidden></aside></div><dialog id="modal"></dialog><div class="float hidden" id="toast" role="status"></div>
 <script id="pack" type="application/json">null</script><script>
 const titles=['Le permis de conduire à 17 ans','Les principes de l’État de droit','Un permis français en Europe','L’attente pour passer le permis','Quand l’auto-école ferme','Les chiffres de la sécurité routière','Mieux voir les piétons','Partager la rue','Circuler en trottinette électrique','À qui la règle s’applique-t-elle ?','Flashé à 82 km/h en trottinette','Quel juge pour quel litige ?','Le vélo de Lina']
@@ -109,8 +113,21 @@ function showQuiz(i,step=false){
  let [title,docs,url,qr]=quizzes[i];
  pop('Quiz '+(i+1)+' sur 4 • '+title,'<div class="quizDetails"><div><div class="kicker">'+docs+' • 5 points</div><h2>À toi de jouer</h2><p>Indique ton nom, ton prénom et ton demi-groupe. Pour chaque situation, choisis une ou deux réponses selon la consigne.</p><p>Après l’envoi, consulte ton score et lis les explications. Reviens ensuite à ce chapitre.</p><a class="btn main" href="'+url+'" target="_blank" rel="noopener noreferrer">Ouvrir le quiz '+(i+1)+' ↗</a></div><img alt="QR code du quiz '+(i+1)+'" width="320" height="320" src="'+qr+'"></div><div class="row spread">'+B('Les quatre quiz','showQuizzes()','ghost')+(step?B(i===2?'Passer au document 8':'Compléter la fiche visiteur','continueCourse()','on'):B('Retour au cours','modal.close()','on'))+'</div>',true)
 }
-const tracks=[['XnAK78RyKpc',18,'Hymne de la Ligue des champions'],['T358p-F4HRs',0,'Queen • We Are the Champions']]
+const tracks=[['XnAK78RyKpc',18,'Hymne de la Ligue des champions'],['r2Q_5s_i7Y8',0,'Queen • We Are the Champions']]
 const localAudio=[null,null]
+function alternativePlayer(){
+ let dock=$('musicDock')
+ if(dock.dataset.track!=='1')return
+ let f=dock.querySelector('iframe')
+ if(!f)return
+ f.remove()
+ let backup=document.createElement('iframe')
+ backup.className='songBackup';backup.referrerPolicy='strict-origin-when-cross-origin'
+ backup.allow='autoplay; encrypted-media; fullscreen';backup.title='Queen • Lecteur audio Spotify'
+ backup.src='https://open.spotify.com/embed/track/1lCRw5FEZ1gPDNPzy1K4zW'
+ dock.querySelector('h3').after(backup)
+ $('switchStream').outerHTML='<small class="fallbackNote">Lance le titre dans Spotify. Selon le compte, un extrait peut être proposé.</small>'
+}
 function chooseTrack(input,i){
  let file=input.files[0];if(!file)return
  if(localAudio[i])URL.revokeObjectURL(localAudio[i].url)
@@ -137,9 +154,10 @@ function soundtrack(){
    a.onerror=()=>notify('Fichier illisible. Choisis un autre enregistrement dans les réglages du jeu.');dock.append(a)
  }else if(location.protocol!=='file:'){
    let f=document.createElement('iframe');f.title=title;f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin'
-   f.src='https://www.youtube-nocookie.com/embed/'+id+'?start='+start+'&autoplay=1&playsinline=1&rel=0';dock.append(f)
+   f.src='https://www.youtube.com/embed/'+id+'?start='+start+'&autoplay=1&playsinline=1&rel=0';dock.append(f)
  }else dock.insertAdjacentHTML('beforeend','<p>Fichier hors ligne. Utilise le lien ci-dessous ou choisis tes fichiers audio avant le championnat.</p>')
  if(!localAudio[i])dock.insertAdjacentHTML('beforeend','<a class="btn" target="_blank" rel="noopener noreferrer" href="'+url+'">Écouter sur YouTube ↗</a>')
+ if(i&&!localAudio[i]&&location.protocol!=='file:')dock.insertAdjacentHTML('beforeend',B('Autre lecteur audio','alternativePlayer()','on','id="switchStream"'))
  dock.insertAdjacentHTML('beforeend',B('Couper le son','flipSound()','ghost'))
 }
 function podium(sorted){
